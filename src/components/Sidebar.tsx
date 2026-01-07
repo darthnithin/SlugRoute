@@ -1,0 +1,208 @@
+'use client';
+
+import { RouteData, Location, TravelMode } from '@/types/route';
+import { formatDuration } from '@/data/mockRoute';
+import LocationSelect from './LocationSelect';
+import ModeTabs from './ModeTabs';
+
+type SelectionMode = 'none' | 'origin' | 'destination';
+
+interface SidebarProps {
+  origin: Location | null;
+  destination: Location | null;
+  route: RouteData | null;
+  isLoading?: boolean;
+  error?: string | null;
+  usedMock?: boolean;
+  onOriginChange: (location: Location | null) => void;
+  onDestinationChange: (location: Location | null) => void;
+  onClearRoute: () => void;
+  selectionMode: SelectionMode;
+  onStartSelectOrigin: () => void;
+  onStartSelectDestination: () => void;
+  travelMode: TravelMode;
+  onTravelModeChange: (mode: TravelMode) => void;
+}
+
+const modeIcons: Record<string, string> = {
+  WALK: '🚶',
+  BUS: '🚌',
+  BIKE: '🚲',
+  TRAM: '🚊',
+  CAR: '🚗',
+};
+
+const modeColors: Record<string, string> = {
+  WALK: 'bg-emerald-100 text-emerald-700 border-emerald-300',
+  BUS: 'bg-blue-100 text-blue-700 border-blue-300',
+  BIKE: 'bg-orange-100 text-orange-700 border-orange-300',
+  TRAM: 'bg-purple-100 text-purple-700 border-purple-300',
+  CAR: 'bg-slate-100 text-slate-700 border-slate-300',
+};
+
+export default function Sidebar({ 
+  origin, 
+  destination, 
+  route, 
+  isLoading = false,
+  usedMock = false,
+  onOriginChange,
+  onDestinationChange,
+  onClearRoute,
+  selectionMode,
+  onStartSelectOrigin,
+  onStartSelectDestination,
+  travelMode,
+  onTravelModeChange,
+}: SidebarProps) {
+  return (
+    <aside className="w-80 h-full bg-slate-900 text-white flex flex-col border-r border-slate-700">
+      {/* Header */}
+      <header className="p-6 border-b border-slate-700">
+        <h1 className="text-2xl font-bold text-ucsc-gold tracking-tight">
+          🐌 SlugRoute
+        </h1>
+        <p className="text-slate-400 text-sm mt-1">UCSC Campus Transit Planner</p>
+      </header>
+
+      {/* Mode Selection */}
+      <div className="px-6 pt-4">
+        <ModeTabs
+          selectedMode={travelMode}
+          onChange={onTravelModeChange}
+          disabled={isLoading}
+        />
+      </div>
+
+      {/* Location Selectors */}
+      <div className="p-6 border-b border-slate-700 space-y-4">
+        <LocationSelect
+          label="From"
+          value={origin}
+          onChange={onOriginChange}
+          onClickMapSelect={onStartSelectOrigin}
+          isSelectingOnMap={selectionMode === 'origin'}
+          markerColor="green"
+        />
+
+        {/* Swap button */}
+        <div className="flex justify-center">
+          <button
+            onClick={() => {
+              const temp = origin;
+              onOriginChange(destination);
+              onDestinationChange(temp);
+            }}
+            disabled={!origin || !destination}
+            className="p-2 rounded-full hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            title="Swap origin and destination"
+          >
+            <svg className="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+            </svg>
+          </button>
+        </div>
+
+        <LocationSelect
+          label="To"
+          value={destination}
+          onChange={onDestinationChange}
+          onClickMapSelect={onStartSelectDestination}
+          isSelectingOnMap={selectionMode === 'destination'}
+          markerColor="red"
+        />
+      </div>
+
+      {/* Route Details */}
+      <div className="flex-1 p-6 overflow-y-auto">
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center h-full text-center">
+            <div className="animate-spin w-12 h-12 border-4 border-ucsc-gold border-t-transparent rounded-full mb-4" />
+            <p className="text-slate-400">Planning route...</p>
+          </div>
+        ) : route ? (
+          <div className="space-y-6">
+            {/* Warning banner for mock data */}
+            {usedMock && (
+              <div className="bg-amber-900/30 border border-amber-600/50 rounded-lg p-3 text-sm">
+                <p className="text-amber-400 font-medium">⚠️ Demo Mode</p>
+                <p className="text-amber-300/70 text-xs mt-1">
+                  OTP server unavailable. Showing mock route.
+                </p>
+              </div>
+            )}
+
+            {/* Duration Card */}
+            <div className="bg-ucsc-gold/10 border border-ucsc-gold/30 rounded-xl p-4">
+              <p className="text-sm text-ucsc-gold uppercase tracking-wide mb-1">
+                Total Duration
+              </p>
+              <p className="text-3xl font-bold text-ucsc-gold">
+                {formatDuration(route.durationSeconds)}
+              </p>
+            </div>
+
+            {/* Legs */}
+            <div>
+              <h3 className="text-sm text-slate-400 uppercase tracking-wide mb-3">
+                Trip Segments
+              </h3>
+              <div className="space-y-2">
+                {route.legs.map((leg, index) => (
+                  <div
+                    key={index}
+                    className={`
+                      flex items-center gap-3 p-3 rounded-lg border
+                      ${modeColors[leg.mode] || modeColors.WALK}
+                    `}
+                  >
+                    <span className="text-2xl">{modeIcons[leg.mode] || '🚶'}</span>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold capitalize">
+                        {leg.mode.toLowerCase()}
+                      </p>
+                      <p className="text-sm opacity-80">
+                        {leg.startTime} → {leg.endTime}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Clear Route Button */}
+            <button
+              onClick={onClearRoute}
+              className="w-full py-2 px-4 rounded-lg border border-slate-600 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+            >
+              Plan New Route
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center h-full text-center text-slate-500">
+            <div className="text-5xl mb-4">🗺️</div>
+            <p className="text-lg font-medium">
+              {!origin || !destination 
+                ? 'Select your locations'
+                : 'Ready to plan route'
+              }
+            </p>
+            <p className="text-sm mt-1">
+              {!origin || !destination 
+                ? 'Choose from presets or click on the map'
+                : 'Click "Plan Route" on the map'
+              }
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Footer */}
+      <footer className="p-4 border-t border-slate-700 text-center">
+        <p className="text-xs text-slate-500">
+          SlugRoute Prototype • {usedMock ? 'Mock Data' : 'OTP2 Backend'}
+        </p>
+      </footer>
+    </aside>
+  );
+}

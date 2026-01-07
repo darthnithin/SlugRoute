@@ -1,0 +1,15 @@
+{
+  "areaVisibility": true,
+  "platformEntriesLinking": true,
+  "staticParkAndRide": false,
+  "staticBikeParkAndRide": false,
+  "osmDefaults": {
+    "osmTagMapping": "default"
+  },
+  "osm": [
+    {
+      "source": "SantaCruz.osm.pbf"
+    }
+  ]
+}
+
