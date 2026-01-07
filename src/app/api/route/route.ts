@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
     if (!otpAvailable) {
       return NextResponse.json(
         { 
-          error: 'OTP server is not available. Make sure OTP is running on localhost:8080',
+          error: 'OTP server is not available',
           details: message,
         },
         { status: 503 }

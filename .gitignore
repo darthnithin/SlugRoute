@@ -41,6 +41,7 @@ yarn-error.log*
 next-env.d.ts
 
 # OTP (large generated files)
-/otp/*.obj
-/otp/graph.obj
-/otp/*.osm.pbf
+# if they do get too large...
+#/otp/*.obj
+#/otp/graph.obj
+#/otp/*.osm.pbf
