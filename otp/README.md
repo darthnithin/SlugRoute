@@ -80,12 +80,62 @@ In the GraphiQL interface, try:
 }
 ```
 
+## BCycle Bike Share Integration
+
+OTP is configured to fetch real-time bike availability data from BCycle Santa Cruz via GBFS.
+
+**GBFS Feed URL:** https://gbfs.bcycle.com/bcycle_santacruz/gbfs.json
+
+The `router-config.json` includes a bike rental updater that polls the GBFS feed every 60 seconds for real-time bike and dock availability at each station.
+
+### Test Bike Rental Query
+
+```graphql
+{
+  plan(
+    from: {lat: 36.9916, lon: -122.0583}
+    to: {lat: 36.9997, lon: -122.0615}
+    transportModes: [
+      {mode: WALK},
+      {mode: BICYCLE, qualifier: RENT}
+    ]
+  ) {
+    itineraries {
+      duration
+      legs {
+        mode
+        rentedBike
+        from {
+          name
+          bikeRentalStation {
+            name
+            bikesAvailable
+            spacesAvailable
+          }
+        }
+        to {
+          name
+          bikeRentalStation {
+            name
+            bikesAvailable
+            spacesAvailable
+          }
+        }
+        legGeometry {
+          points
+        }
+      }
+    }
+  }
+}
+```
+
 ## File Structure
 
 ```
 otp/
 ├── build-config.json    # Graph build configuration
-├── router-config.json   # Runtime routing configuration
+├── router-config.json   # Runtime routing configuration (includes BCycle GBFS)
 ├── santa-cruz.osm.pbf   # OSM data (you provide this)
 ├── graph.obj            # Built graph (generated)
 └── README.md            # This file

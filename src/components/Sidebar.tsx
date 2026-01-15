@@ -28,6 +28,7 @@ const modeIcons: Record<string, string> = {
   WALK: '🚶',
   BUS: '🚌',
   BIKE: '🚲',
+  BICYCLE_RENT: '🚴',
   TRAM: '🚊',
   CAR: '🚗',
 };
@@ -36,6 +37,7 @@ const modeColors: Record<string, string> = {
   WALK: 'bg-emerald-100 text-emerald-700 border-emerald-300',
   BUS: 'bg-blue-100 text-blue-700 border-blue-300',
   BIKE: 'bg-orange-100 text-orange-700 border-orange-300',
+  BICYCLE_RENT: 'bg-cyan-100 text-cyan-700 border-cyan-300',
   TRAM: 'bg-purple-100 text-purple-700 border-purple-300',
   CAR: 'bg-slate-100 text-slate-700 border-slate-300',
 };
@@ -159,11 +161,34 @@ export default function Sidebar({
                     <span className="text-2xl">{modeIcons[leg.mode] || '🚶'}</span>
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold capitalize">
-                        {leg.mode.toLowerCase()}
+                        {leg.mode === 'BICYCLE_RENT' ? 'BCycle Rental' : leg.mode.toLowerCase().replace('_', ' ')}
                       </p>
                       <p className="text-sm opacity-80">
                         {leg.startTime} → {leg.endTime}
                       </p>
+                      {/* Show bike rental station info */}
+                      {leg.mode === 'BICYCLE_RENT' && (leg.fromStation || leg.toStation) && (
+                        <div className="text-xs mt-1 space-y-0.5">
+                          {leg.fromStation && (
+                            <p className="flex items-center gap-1">
+                              <span className="opacity-60">From:</span> 
+                              <span className="font-medium">{leg.fromStation}</span>
+                              {leg.bikesAvailable !== undefined && (
+                                <span className="opacity-60">({leg.bikesAvailable} bikes)</span>
+                              )}
+                            </p>
+                          )}
+                          {leg.toStation && (
+                            <p className="flex items-center gap-1">
+                              <span className="opacity-60">To:</span> 
+                              <span className="font-medium">{leg.toStation}</span>
+                              {leg.spacesAvailable !== undefined && (
+                                <span className="opacity-60">({leg.spacesAvailable} docks)</span>
+                              )}
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))}

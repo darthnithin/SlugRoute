@@ -22,9 +22,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate mode
-    if (mode !== 'WALK' && mode !== 'BICYCLE' && mode !== 'CAR') {
+    const validModes = ['WALK', 'BICYCLE', 'CAR', 'BICYCLE_RENT'];
+    if (!validModes.includes(mode)) {
       return NextResponse.json(
-        { error: 'Invalid mode. Must be WALK, BICYCLE, or CAR' },
+        { error: 'Invalid mode. Must be WALK, BICYCLE, CAR, or BICYCLE_RENT' },
         { status: 400 }
       );
     }

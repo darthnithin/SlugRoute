@@ -1,15 +1,15 @@
 {
   "routingDefaults": {
-    "walkSpeed": 1.3,
-    "bikeSpeed": 5.0,
-    "carSpeed": 15.0,
     "numItineraries": 3,
-    "transferPenalty": 0,
-    "walkReluctance": 2.0
+    "transferPenalty": 0
   },
-  "server": {
-    "requestLogFile": "/var/opentripplanner/request.log"
-  },
-  "updaters": []
+  "updaters": [
+    {
+      "type": "vehicle-rental",
+      "frequency": "1m",
+      "sourceType": "gbfs",
+      "url": "https://gbfs.bcycle.com/bcycle_santacruz/gbfs.json"
+    }
+  ]
 }
 

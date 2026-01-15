@@ -27,11 +27,73 @@ const PLAN_QUERY = `
   }
 `;
 
+// GraphQL query for bike rental routing (includes walking to/from bike stations)
+const PLAN_BIKE_RENTAL_QUERY = `
+  query PlanBikeRentalRoute($fromLat: Float!, $fromLon: Float!, $toLat: Float!, $toLon: Float!) {
+    plan(
+      from: { lat: $fromLat, lon: $fromLon }
+      to: { lat: $toLat, lon: $toLon }
+      transportModes: [
+        { mode: WALK },
+        { mode: BICYCLE, qualifier: RENT }
+      ]
+      numItineraries: 1
+    ) {
+      itineraries {
+        duration
+        legs {
+          mode
+          rentedBike
+          startTime
+          endTime
+          distance
+          from {
+            name
+            bikeRentalStation {
+              stationId
+              name
+              bikesAvailable
+              spacesAvailable
+            }
+          }
+          to {
+            name
+            bikeRentalStation {
+              stationId
+              name
+              bikesAvailable
+              spacesAvailable
+            }
+          }
+          legGeometry {
+            points
+          }
+        }
+      }
+    }
+  }
+`;
+
+interface BikeRentalStation {
+  stationId: string;
+  name: string;
+  bikesAvailable: number;
+  spacesAvailable: number;
+}
+
+interface OTPPlace {
+  name: string;
+  bikeRentalStation?: BikeRentalStation;
+}
+
 interface OTPLeg {
   mode: string;
+  rentedBike?: boolean;
   startTime: string;
   endTime: string;
   distance: number;
+  from?: OTPPlace;
+  to?: OTPPlace;
   legGeometry: {
     points: string;
   };
@@ -107,8 +169,15 @@ function formatTime(timestamp: string): string {
 
 /**
  * Map OTP mode to our TransportMode type
+ * @param otpMode - The mode string from OTP
+ * @param rentedBike - Whether this leg uses a rented bike
  */
-function mapMode(otpMode: string): TransportMode {
+function mapMode(otpMode: string, rentedBike?: boolean): TransportMode {
+  // If it's a bicycle leg with a rented bike, mark it as BICYCLE_RENT
+  if (otpMode === 'BICYCLE' && rentedBike) {
+    return 'BICYCLE_RENT';
+  }
+  
   const modeMap: Record<string, TransportMode> = {
     WALK: 'WALK',
     CAR: 'CAR',
@@ -132,21 +201,20 @@ export async function planRoute(
   toLon: number,
   mode: TravelMode = 'WALK'
 ): Promise<RouteData> {
+  // Use different query for bike rental
+  const isBikeRental = mode === 'BICYCLE_RENT';
+  const query = isBikeRental ? PLAN_BIKE_RENTAL_QUERY : PLAN_QUERY;
+  
+  const variables = isBikeRental 
+    ? { fromLat, fromLon, toLat, toLon }
+    : { fromLat, fromLon, toLat, toLon, mode };
+
   const response = await fetch(OTP_URL, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      query: PLAN_QUERY,
-      variables: {
-        fromLat,
-        fromLon,
-        toLat,
-        toLon,
-        mode,
-      },
-    }),
+    body: JSON.stringify({ query, variables }),
   });
 
   if (!response.ok) {
@@ -182,11 +250,25 @@ export async function planRoute(
   }
 
   // Convert OTP legs to our format
-  const legs: RouteLeg[] = itinerary.legs.map((leg) => ({
-    mode: mapMode(leg.mode),
-    startTime: formatTime(leg.startTime),
-    endTime: formatTime(leg.endTime),
-  }));
+  const legs: RouteLeg[] = itinerary.legs.map((leg) => {
+    const baseLeg: RouteLeg = {
+      mode: mapMode(leg.mode, leg.rentedBike),
+      startTime: formatTime(leg.startTime),
+      endTime: formatTime(leg.endTime),
+    };
+    
+    // Add bike rental station info if available
+    if (leg.rentedBike && leg.from?.bikeRentalStation) {
+      baseLeg.fromStation = leg.from.bikeRentalStation.name;
+      baseLeg.bikesAvailable = leg.from.bikeRentalStation.bikesAvailable;
+    }
+    if (leg.rentedBike && leg.to?.bikeRentalStation) {
+      baseLeg.toStation = leg.to.bikeRentalStation.name;
+      baseLeg.spacesAvailable = leg.to.bikeRentalStation.spacesAvailable;
+    }
+    
+    return baseLeg;
+  });
 
   return {
     durationSeconds: itinerary.duration,

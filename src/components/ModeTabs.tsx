@@ -11,12 +11,13 @@ interface ModeTabsProps {
 const modes: { mode: TravelMode; icon: string; label: string }[] = [
   { mode: 'WALK', icon: '🚶', label: 'Walk' },
   { mode: 'BICYCLE', icon: '🚲', label: 'Bike' },
+  { mode: 'BICYCLE_RENT', icon: '🚴', label: 'BCycle' },
   { mode: 'CAR', icon: '🚗', label: 'Car' },
 ];
 
 export default function ModeTabs({ selectedMode, onChange, disabled = false }: ModeTabsProps) {
   return (
-    <div className="grid grid-cols-3 gap-1 p-1 bg-slate-800 rounded-lg">
+    <div className="grid grid-cols-4 gap-1 p-1 bg-slate-800 rounded-lg">
       {modes.map(({ mode, icon, label }) => (
         <button
           key={mode}
