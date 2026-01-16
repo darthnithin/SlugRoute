@@ -22,7 +22,7 @@ First time only - OTP needs to build a routing graph from the OSM data:
 ```bash
 docker run -it --rm \
   -v "${PWD}/otp:/var/opentripplanner" \
-  opentripplanner/opentripplanner:latest \
+  opentripplanner/opentripplanner:2.8.0 \
   --build --save
 ```
 
@@ -35,7 +35,7 @@ Once the graph is built, start the server:
 ```bash
 docker run -it --rm -p 8080:8080 \
   -v "${PWD}/otp:/var/opentripplanner" \
-  opentripplanner/opentripplanner:latest \
+  opentripplanner/opentripplanner:2.8.0 \
   --load --serve
 ```
 
@@ -44,7 +44,7 @@ Or build and serve in one command (slower startup each time):
 ```bash
 docker run -it --rm -p 8080:8080 \
   -v "${PWD}/otp:/var/opentripplanner" \
-  opentripplanner/opentripplanner:latest \
+  opentripplanner/opentripplanner:2.8.0 \
   --build --serve
 ```
 
