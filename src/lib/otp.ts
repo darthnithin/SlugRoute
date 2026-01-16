@@ -49,20 +49,28 @@ const PLAN_BIKE_RENTAL_QUERY = `
           distance
           from {
             name
-            bikeRentalStation {
+            vehicleRentalStation {
               stationId
               name
-              bikesAvailable
-              spacesAvailable
+              availableVehicles {
+                total
+              }
+              availableSpaces {
+                total
+              }
             }
           }
           to {
             name
-            bikeRentalStation {
+            vehicleRentalStation {
               stationId
               name
-              bikesAvailable
-              spacesAvailable
+              availableVehicles {
+                total
+              }
+              availableSpaces {
+                total
+              }
             }
           }
           legGeometry {
@@ -74,16 +82,20 @@ const PLAN_BIKE_RENTAL_QUERY = `
   }
 `;
 
-interface BikeRentalStation {
+interface VehicleRentalStation {
   stationId: string;
   name: string;
-  bikesAvailable: number;
-  spacesAvailable: number;
+  availableVehicles: {
+    total: number;
+  };
+  availableSpaces: {
+    total: number;
+  };
 }
 
 interface OTPPlace {
   name: string;
-  bikeRentalStation?: BikeRentalStation;
+  vehicleRentalStation?: VehicleRentalStation;
 }
 
 interface OTPLeg {
@@ -258,13 +270,13 @@ export async function planRoute(
     };
     
     // Add bike rental station info if available
-    if (leg.rentedBike && leg.from?.bikeRentalStation) {
-      baseLeg.fromStation = leg.from.bikeRentalStation.name;
-      baseLeg.bikesAvailable = leg.from.bikeRentalStation.bikesAvailable;
+    if (leg.rentedBike && leg.from?.vehicleRentalStation) {
+      baseLeg.fromStation = leg.from.vehicleRentalStation.name;
+      baseLeg.bikesAvailable = leg.from.vehicleRentalStation.availableVehicles.total;
     }
-    if (leg.rentedBike && leg.to?.bikeRentalStation) {
-      baseLeg.toStation = leg.to.bikeRentalStation.name;
-      baseLeg.spacesAvailable = leg.to.bikeRentalStation.spacesAvailable;
+    if (leg.rentedBike && leg.to?.vehicleRentalStation) {
+      baseLeg.toStation = leg.to.vehicleRentalStation.name;
+      baseLeg.spacesAvailable = leg.to.vehicleRentalStation.availableSpaces.total;
     }
     
     return baseLeg;
