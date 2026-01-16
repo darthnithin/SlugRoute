@@ -1,0 +1,81 @@
+name: Deploy OTP Graph
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'otp/graph.obj'
+
+jobs:
+  deploy:
+    name: Deploy OTP Graph to Server
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Check if graph.obj changed
+        id: check-changes
+        run: |
+          if git diff HEAD~1 HEAD --name-only | grep -q "^otp/graph.obj$"; then
+            echo "changed=true" >> $GITHUB_OUTPUT
+            echo "✅ otp/graph.obj has changed"
+          else
+            echo "changed=false" >> $GITHUB_OUTPUT
+            echo "⏭️ otp/graph.obj has not changed"
+          fi
+
+      - name: Setup SSH
+        if: steps.check-changes.outputs.changed == 'true'
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Backup existing graph on server
+        if: steps.check-changes.outputs.changed == 'true'
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            "if [ -f /opt/otp/graph.obj ]; then \
+              mv /opt/otp/graph.obj /opt/otp/graph.obj.backup-\$(date +%Y%m%d-%H%M%S); \
+              echo '📦 Backed up existing graph.obj'; \
+            else \
+              echo '⚠️ No existing graph.obj to backup'; \
+            fi"
+
+      - name: Upload new graph.obj
+        if: steps.check-changes.outputs.changed == 'true'
+        run: |
+          scp -o StrictHostKeyChecking=no otp/graph.obj ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/opt/otp/graph.obj
+          echo "✅ Uploaded new graph.obj to server"
+
+      - name: Restart OTP Docker container
+        if: steps.check-changes.outputs.changed == 'true'
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            "docker restart otp && echo '🔄 OTP container restarted successfully'"
+
+      - name: Verify OTP container is running
+        if: steps.check-changes.outputs.changed == 'true'
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            "sleep 5 && docker ps --filter name=otp --format '{{.Status}}' | grep -q 'Up' && echo '✅ OTP container is running'"
+
+      - name: Summary
+        run: |
+          if [ "${{ steps.check-changes.outputs.changed }}" == "true" ]; then
+            echo "## 🚀 Deployment Complete" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "- Backed up previous graph.obj" >> $GITHUB_STEP_SUMMARY
+            echo "- Uploaded new graph.obj to /opt/otp/" >> $GITHUB_STEP_SUMMARY
+            echo "- Restarted OTP Docker container" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "## ⏭️ No Deployment Needed" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "otp/graph.obj was not changed in this commit." >> $GITHUB_STEP_SUMMARY
+          fi
