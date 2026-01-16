@@ -1,14 +1,30 @@
 {
   "areaVisibility": true,
   "platformEntriesLinking": true,
-  "staticParkAndRide": false,
+  "staticParkAndRide": true,
   "staticBikeParkAndRide": false,
+  "dataImportReport": true,
   "osmDefaults": {
     "osmTagMapping": "default"
+  },
+  "gtfsDefaults": {
+    "discardMinTransferTimes": true
   },
   "osm": [
     {
       "source": "SantaCruz.osm.pbf"
+    }
+  ],
+  "transitFeeds": [
+    {
+      "type": "gtfs",
+      "source": "gtfs.zip",
+      "feedId": "scmetro"
+    },
+    {
+      "type": "gtfs", 
+      "source": "TAPS-GTFS.zip",
+      "feedId": "taps"
     }
   ]
 }

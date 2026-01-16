@@ -45,3 +45,4 @@ next-env.d.ts
 #/otp/*.obj
 #/otp/graph.obj
 #/otp/*.osm.pbf
+/otp/report/
