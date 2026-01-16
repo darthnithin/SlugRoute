@@ -301,6 +301,8 @@ export default function Map({
         return;
       }
 
+      if (!map.current) return;
+
       const sourceId = `route-leg-${legIndex}`;
       const layerId = `route-leg-${legIndex}`;
       
