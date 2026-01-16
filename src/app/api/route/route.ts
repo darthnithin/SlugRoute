@@ -22,10 +22,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate mode
-    const validModes = ['WALK', 'BICYCLE', 'CAR', 'BICYCLE_RENT'];
+    const validModes = ['WALK', 'BICYCLE', 'CAR', 'BICYCLE_RENT', 'TRANSIT'];
     if (!validModes.includes(mode)) {
       return NextResponse.json(
-        { error: 'Invalid mode. Must be WALK, BICYCLE, CAR, or BICYCLE_RENT' },
+        { error: 'Invalid mode. Must be WALK, BICYCLE, CAR, BICYCLE_RENT, or TRANSIT' },
         { status: 400 }
       );
     }
@@ -43,9 +43,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const route = await planRoute(fromLat, fromLon, toLat, toLon, mode as TravelMode);
+    const routesResponse = await planRoute(fromLat, fromLon, toLat, toLon, mode as TravelMode);
     
-    return NextResponse.json(route);
+    return NextResponse.json(routesResponse);
   } catch (error) {
     console.error('Route planning error:', error);
     

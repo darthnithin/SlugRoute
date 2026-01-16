@@ -10,13 +10,15 @@ type SelectionMode = 'none' | 'origin' | 'destination';
 interface SidebarProps {
   origin: Location | null;
   destination: Location | null;
-  route: RouteData | null;
+  routes: RouteData[] | null;
+  selectedRouteIndex: number;
   isLoading?: boolean;
   error?: string | null;
   usedMock?: boolean;
   onOriginChange: (location: Location | null) => void;
   onDestinationChange: (location: Location | null) => void;
   onClearRoute: () => void;
+  onRouteSelect: (index: number) => void;
   selectionMode: SelectionMode;
   onStartSelectOrigin: () => void;
   onStartSelectDestination: () => void;
@@ -45,18 +47,21 @@ const modeColors: Record<string, string> = {
 export default function Sidebar({ 
   origin, 
   destination, 
-  route, 
+  routes, 
+  selectedRouteIndex,
   isLoading = false,
   usedMock = false,
   onOriginChange,
   onDestinationChange,
   onClearRoute,
+  onRouteSelect,
   selectionMode,
   onStartSelectOrigin,
   onStartSelectDestination,
   travelMode,
   onTravelModeChange,
 }: SidebarProps) {
+  const selectedRoute = routes && routes.length > selectedRouteIndex ? routes[selectedRouteIndex] : null;
   return (
     <aside className="w-80 h-full bg-slate-900 text-white flex flex-col border-r border-slate-700">
       {/* Header */}
@@ -122,7 +127,7 @@ export default function Sidebar({
             <div className="animate-spin w-12 h-12 border-4 border-ucsc-gold border-t-transparent rounded-full mb-4" />
             <p className="text-slate-400">Planning route...</p>
           </div>
-        ) : route ? (
+        ) : routes && routes.length > 0 ? (
           <div className="space-y-6">
             {/* Warning banner for mock data */}
             {usedMock && (
@@ -134,66 +139,116 @@ export default function Sidebar({
               </div>
             )}
 
-            {/* Duration Card */}
-            <div className="bg-ucsc-gold/10 border border-ucsc-gold/30 rounded-xl p-4">
-              <p className="text-sm text-ucsc-gold uppercase tracking-wide mb-1">
-                Total Duration
-              </p>
-              <p className="text-3xl font-bold text-ucsc-gold">
-                {formatDuration(route.durationSeconds)}
-              </p>
-            </div>
+            {/* Route Options Selector */}
+            {routes.length > 1 && (
+              <div>
+                <h3 className="text-sm text-slate-400 uppercase tracking-wide mb-3">
+                  Route Options ({routes.length})
+                </h3>
+                <div className="space-y-2">
+                  {routes.map((route, index) => (
+                    <button
+                      key={index}
+                      onClick={() => onRouteSelect(index)}
+                      className={`
+                        w-full text-left p-3 rounded-lg border transition-all
+                        ${selectedRouteIndex === index
+                          ? 'bg-ucsc-gold/20 border-ucsc-gold text-ucsc-gold'
+                          : 'bg-slate-800/50 border-slate-700 text-slate-300 hover:bg-slate-800 hover:border-slate-600'
+                        }
+                      `}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-semibold">
+                            Option {index + 1}
+                          </p>
+                          <p className="text-sm opacity-80">
+                            {formatDuration(route.durationSeconds)}
+                          </p>
+                        </div>
+                        {selectedRouteIndex === index && (
+                          <span className="text-ucsc-gold">✓</span>
+                        )}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
-            {/* Legs */}
-            <div>
-              <h3 className="text-sm text-slate-400 uppercase tracking-wide mb-3">
-                Trip Segments
-              </h3>
-              <div className="space-y-2">
-                {route.legs.map((leg, index) => (
-                  <div
-                    key={index}
-                    className={`
-                      flex items-center gap-3 p-3 rounded-lg border
-                      ${modeColors[leg.mode] || modeColors.WALK}
-                    `}
-                  >
-                    <span className="text-2xl">{modeIcons[leg.mode] || '🚶'}</span>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold capitalize">
-                        {leg.mode === 'BICYCLE_RENT' ? 'BCycle Rental' : leg.mode.toLowerCase().replace('_', ' ')}
-                      </p>
-                      <p className="text-sm opacity-80">
-                        {leg.startTime} → {leg.endTime}
-                      </p>
-                      {/* Show bike rental station info */}
-                      {leg.mode === 'BICYCLE_RENT' && (leg.fromStation || leg.toStation) && (
-                        <div className="text-xs mt-1 space-y-0.5">
-                          {leg.fromStation && (
-                            <p className="flex items-center gap-1">
-                              <span className="opacity-60">From:</span> 
-                              <span className="font-medium">{leg.fromStation}</span>
-                              {leg.bikesAvailable !== undefined && (
-                                <span className="opacity-60">({leg.bikesAvailable} bikes)</span>
-                              )}
+            {/* Selected Route Details */}
+            {selectedRoute && (
+              <>
+                {/* Duration Card */}
+                <div className="bg-ucsc-gold/10 border border-ucsc-gold/30 rounded-xl p-4">
+                  <p className="text-sm text-ucsc-gold uppercase tracking-wide mb-1">
+                    Total Duration
+                  </p>
+                  <p className="text-3xl font-bold text-ucsc-gold">
+                    {formatDuration(selectedRoute.durationSeconds)}
+                  </p>
+                </div>
+
+                {/* Legs */}
+                <div>
+                  <h3 className="text-sm text-slate-400 uppercase tracking-wide mb-3">
+                    Trip Segments
+                  </h3>
+                  <div className="space-y-2">
+                    {selectedRoute.legs.map((leg, index) => (
+                      <div
+                        key={index}
+                        className={`
+                          flex items-center gap-3 p-3 rounded-lg border
+                          ${modeColors[leg.mode] || modeColors.WALK}
+                        `}
+                      >
+                        <span className="text-2xl">{modeIcons[leg.mode] || '🚶'}</span>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-semibold capitalize">
+                            {leg.mode === 'BICYCLE_RENT' ? 'BCycle Rental' : leg.mode.toLowerCase().replace('_', ' ')}
+                          </p>
+                          <p className="text-sm opacity-80">
+                            {leg.startTime} → {leg.endTime}
+                          </p>
+                          {/* Show transit route info */}
+                          {leg.routeShortName && (
+                            <p className="text-xs mt-1 opacity-80">
+                              Route {leg.routeShortName}
+                              {leg.headsign && ` → ${leg.headsign}`}
                             </p>
                           )}
-                          {leg.toStation && (
-                            <p className="flex items-center gap-1">
-                              <span className="opacity-60">To:</span> 
-                              <span className="font-medium">{leg.toStation}</span>
-                              {leg.spacesAvailable !== undefined && (
-                                <span className="opacity-60">({leg.spacesAvailable} docks)</span>
+                          {/* Show bike rental station info */}
+                          {leg.mode === 'BICYCLE_RENT' && (leg.fromStation || leg.toStation) && (
+                            <div className="text-xs mt-1 space-y-0.5">
+                              {leg.fromStation && (
+                                <p className="flex items-center gap-1">
+                                  <span className="opacity-60">From:</span> 
+                                  <span className="font-medium">{leg.fromStation}</span>
+                                  {leg.bikesAvailable !== undefined && (
+                                    <span className="opacity-60">({leg.bikesAvailable} bikes)</span>
+                                  )}
+                                </p>
                               )}
-                            </p>
+                              {leg.toStation && (
+                                <p className="flex items-center gap-1">
+                                  <span className="opacity-60">To:</span> 
+                                  <span className="font-medium">{leg.toStation}</span>
+                                  {leg.spacesAvailable !== undefined && (
+                                    <span className="opacity-60">({leg.spacesAvailable} docks)</span>
+                                  )}
+                                </p>
+                              )}
+                            </div>
                           )}
                         </div>
-                      )}
-                    </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            </div>
+                </div>
+              </>
+            )}
 
             {/* Clear Route Button */}
             <button

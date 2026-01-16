@@ -3,7 +3,7 @@
 import { useState, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import Sidebar from '@/components/Sidebar';
-import { RouteData, Location, TravelMode } from '@/types/route';
+import { RouteData, RoutesResponse, Location, TravelMode } from '@/types/route';
 import { mockRoute } from '@/data/mockRoute';
 import { defaultOrigin, defaultDestination } from '@/data/ucscLocations';
 
@@ -25,7 +25,8 @@ const Map = dynamic(() => import('@/components/Map'), {
 export default function Home() {
   const [origin, setOrigin] = useState<Location | null>(defaultOrigin);
   const [destination, setDestination] = useState<Location | null>(defaultDestination);
-  const [route, setRoute] = useState<RouteData | null>(null);
+  const [routes, setRoutes] = useState<RouteData[] | null>(null);
+  const [selectedRouteIndex, setSelectedRouteIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [usedMock, setUsedMock] = useState(false);
@@ -60,12 +61,14 @@ export default function Home() {
         throw new Error(errorData.error || 'Failed to plan route');
       }
 
-      const routeData: RouteData = await response.json();
-      setRoute(routeData);
+      const routesResponse: RoutesResponse = await response.json();
+      setRoutes(routesResponse.routes);
+      setSelectedRouteIndex(0); // Select first route by default
     } catch (err) {
       console.warn('OTP unavailable, falling back to mock data:', err);
-      // Fallback to mock data
-      setRoute(mockRoute);
+      // Fallback to mock data - wrap in array for consistency
+      setRoutes([mockRoute]);
+      setSelectedRouteIndex(0);
       setUsedMock(true);
       setError('OTP server unavailable - showing demo route');
     } finally {
@@ -74,40 +77,48 @@ export default function Home() {
   };
 
   const handleClearRoute = useCallback(() => {
-    setRoute(null);
+    setRoutes(null);
+    setSelectedRouteIndex(0);
     setError(null);
     setUsedMock(false);
   }, []);
 
   const handleOriginChange = useCallback((location: Location | null) => {
     setOrigin(location);
-    // Clear route when locations change
-    if (route) {
-      setRoute(null);
+    // Clear routes when locations change
+    if (routes) {
+      setRoutes(null);
+      setSelectedRouteIndex(0);
       setError(null);
       setUsedMock(false);
     }
-  }, [route]);
+  }, [routes]);
 
   const handleDestinationChange = useCallback((location: Location | null) => {
     setDestination(location);
-    // Clear route when locations change
-    if (route) {
-      setRoute(null);
+    // Clear routes when locations change
+    if (routes) {
+      setRoutes(null);
+      setSelectedRouteIndex(0);
       setError(null);
       setUsedMock(false);
     }
-  }, [route]);
+  }, [routes]);
 
   const handleTravelModeChange = useCallback((mode: TravelMode) => {
     setTravelMode(mode);
-    // Clear route when mode changes
-    if (route) {
-      setRoute(null);
+    // Clear routes when mode changes
+    if (routes) {
+      setRoutes(null);
+      setSelectedRouteIndex(0);
       setError(null);
       setUsedMock(false);
     }
-  }, [route]);
+  }, [routes]);
+
+  const handleRouteSelect = useCallback((index: number) => {
+    setSelectedRouteIndex(index);
+  }, []);
 
   const handleStartSelectOrigin = useCallback(() => {
     setSelectionMode('origin');
@@ -127,13 +138,15 @@ export default function Home() {
       <Sidebar 
         origin={origin} 
         destination={destination} 
-        route={route}
+        routes={routes}
+        selectedRouteIndex={selectedRouteIndex}
         isLoading={isLoading}
         error={error}
         usedMock={usedMock}
         onOriginChange={handleOriginChange}
         onDestinationChange={handleDestinationChange}
         onClearRoute={handleClearRoute}
+        onRouteSelect={handleRouteSelect}
         selectionMode={selectionMode}
         onStartSelectOrigin={handleStartSelectOrigin}
         onStartSelectDestination={handleStartSelectDestination}
@@ -146,7 +159,8 @@ export default function Home() {
         <Map
           origin={origin}
           destination={destination}
-          route={route}
+          routes={routes}
+          selectedRouteIndex={selectedRouteIndex}
           onPlanRoute={handlePlanRoute}
           onOriginChange={handleOriginChange}
           onDestinationChange={handleDestinationChange}

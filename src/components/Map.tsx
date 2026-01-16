@@ -11,7 +11,8 @@ type SelectionMode = 'none' | 'origin' | 'destination';
 interface MapProps {
   origin: Location | null;
   destination: Location | null;
-  route: RouteData | null;
+  routes: RouteData[] | null;
+  selectedRouteIndex: number;
   onPlanRoute: () => void;
   onOriginChange: (location: Location) => void;
   onDestinationChange: (location: Location) => void;
@@ -38,7 +39,8 @@ function createCircleMarker(color: 'green' | 'red'): HTMLDivElement {
 export default function Map({ 
   origin, 
   destination, 
-  route, 
+  routes, 
+  selectedRouteIndex,
   onPlanRoute,
   onOriginChange,
   onDestinationChange,
@@ -46,6 +48,7 @@ export default function Map({
   selectionMode,
   onSelectionComplete,
 }: MapProps) {
+  const selectedRoute = routes && routes.length > selectedRouteIndex ? routes[selectedRouteIndex] : null;
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const originMarker = useRef<mapboxgl.Marker | null>(null);
@@ -254,57 +257,107 @@ export default function Map({
     }
   }, [destination, mapLoaded, onDestinationChange]);
 
-  // Draw route when available
+  // Draw route when available - split by legs with different colors
   useEffect(() => {
     if (!map.current || !mapLoaded) return;
 
-    const sourceId = 'route';
-    const layerId = 'route-line';
+    if (!selectedRoute) return;
 
-    // Remove existing route if present
-    if (map.current.getLayer(layerId)) {
-      map.current.removeLayer(layerId);
-    }
-    if (map.current.getSource(sourceId)) {
-      map.current.removeSource(sourceId);
-    }
-
-    if (!route) return;
-
-    // Add new route
-    map.current.addSource(sourceId, {
-      type: 'geojson',
-      data: {
-        type: 'Feature',
-        properties: {},
-        geometry: route.geometry,
-      },
+    // Remove all existing route layers and sources
+    const existingLayers: string[] = [];
+    const existingSources: string[] = [];
+    
+    // Find all route-related layers and sources
+    map.current.getStyle().layers?.forEach((layer) => {
+      if (layer.id.startsWith('route-leg-')) {
+        existingLayers.push(layer.id);
+      }
+    });
+    
+    map.current.getStyle().sources && Object.keys(map.current.getStyle().sources).forEach((sourceId) => {
+      if (sourceId.startsWith('route-leg-')) {
+        existingSources.push(sourceId);
+      }
     });
 
-    map.current.addLayer({
-      id: layerId,
-      type: 'line',
-      source: sourceId,
-      layout: {
-        'line-join': 'round',
-        'line-cap': 'round',
-      },
-      paint: {
-        'line-color': '#F1B82D', // UCSC Gold
-        'line-width': 5,
-        'line-opacity': 0.9,
-      },
+    // Remove existing layers and sources
+    existingLayers.forEach((layerId) => {
+      if (map.current?.getLayer(layerId)) {
+        map.current.removeLayer(layerId);
+      }
+    });
+    existingSources.forEach((sourceId) => {
+      if (map.current?.getSource(sourceId)) {
+        map.current.removeSource(sourceId);
+      }
+    });
+
+    // Draw each leg separately with appropriate color
+    const bounds = new mapboxgl.LngLatBounds();
+    let legIndex = 0;
+
+    selectedRoute.legs.forEach((leg, idx) => {
+      if (!leg.geometry || leg.geometry.coordinates.length === 0) {
+        return;
+      }
+
+      const sourceId = `route-leg-${legIndex}`;
+      const layerId = `route-leg-${legIndex}`;
+      
+      // Determine color based on leg type:
+      // - Transit legs: use route color
+      // - Bike rental: black
+      // - Walking/other: gold
+      let legColor: string;
+      if (leg.routeColor) {
+        legColor = leg.routeColor; // Transit route color
+      } else if (leg.mode === 'BICYCLE_RENT') {
+        legColor = '#000000'; // Black for bike rental
+      } else {
+        legColor = '#F1B82D'; // Gold for walking/other
+      }
+
+      // Add source for this leg
+      map.current.addSource(sourceId, {
+        type: 'geojson',
+        data: {
+          type: 'Feature',
+          properties: {},
+          geometry: leg.geometry,
+        },
+      });
+
+      // Add layer for this leg
+      map.current.addLayer({
+        id: layerId,
+        type: 'line',
+        source: sourceId,
+        layout: {
+          'line-join': 'round',
+          'line-cap': 'round',
+        },
+        paint: {
+          'line-color': legColor,
+          'line-width': 5,
+          'line-opacity': 0.9,
+        },
+      });
+
+      // Add coordinates to bounds
+      leg.geometry.coordinates.forEach((coord) => {
+        bounds.extend(coord as [number, number]);
+      });
+
+      legIndex++;
     });
 
     // Fit map to route bounds
-    const bounds = new mapboxgl.LngLatBounds();
-    route.geometry.coordinates.forEach((coord) => {
-      bounds.extend(coord as [number, number]);
-    });
-    map.current.fitBounds(bounds, { padding: 80 });
-  }, [route, mapLoaded]);
+    if (legIndex > 0) {
+      map.current.fitBounds(bounds, { padding: 80 });
+    }
+  }, [selectedRoute, mapLoaded]);
 
-  const canPlanRoute = origin && destination && !route && !isLoading;
+  const canPlanRoute = origin && destination && !routes && !isLoading;
 
   return (
     <div className="relative w-full h-full">
@@ -352,7 +405,7 @@ export default function Map({
             <div className="animate-spin w-5 h-5 border-2 border-slate-600 border-t-transparent rounded-full" />
             Planning...
           </>
-        ) : route ? (
+        ) : routes && routes.length > 0 ? (
           'Route Planned ✓'
         ) : !origin || !destination ? (
           'Select locations'
