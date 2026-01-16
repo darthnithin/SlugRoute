@@ -23,7 +23,7 @@ interface MapStyleSelectorProps {
 
 export default function MapStyleSelector({ currentStyle, onStyleChange }: MapStyleSelectorProps) {
   return (
-    <div className="absolute top-4 right-16 z-10 flex gap-1 bg-white/90 backdrop-blur-sm rounded-lg p-1 shadow-lg">
+    <div className="absolute top-4 right-4 z-10 flex gap-1 bg-white/90 backdrop-blur-sm rounded-lg p-1 shadow-lg">
       {mapStyles.map((style) => (
         <button
           key={style.id}

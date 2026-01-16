@@ -24,6 +24,8 @@ interface SidebarProps {
   onStartSelectDestination: () => void;
   travelMode: TravelMode;
   onTravelModeChange: (mode: TravelMode) => void;
+  isOpen: boolean;
+  onToggle: () => void;
 }
 
 const modeIcons: Record<string, string> = {
@@ -60,20 +62,37 @@ export default function Sidebar({
   onStartSelectDestination,
   travelMode,
   onTravelModeChange,
+  isOpen,
+  onToggle,
 }: SidebarProps) {
   const selectedRoute = routes && routes.length > selectedRouteIndex ? routes[selectedRouteIndex] : null;
   return (
-    <aside className="w-80 h-full bg-slate-900 text-white flex flex-col border-r border-slate-700">
+    <aside className={`
+      fixed left-0 top-0 h-full w-80 bg-slate-900 text-white flex flex-col border-r border-slate-700 z-10
+      transition-transform duration-300 ease-in-out
+      ${isOpen ? 'translate-x-0' : '-translate-x-full'}
+    `}>
       {/* Header */}
-      <header className="p-6 border-b border-slate-700">
-        <h1 className="text-2xl font-bold text-ucsc-gold tracking-tight">
-          🐌 SlugRoute
-        </h1>
-        <p className="text-slate-400 text-sm mt-1">UCSC Campus Transit Planner</p>
+      <header className="p-6 border-b border-slate-700 flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-ucsc-gold tracking-tight">
+            🐌 SlugRoute
+          </h1>
+          <p className="text-slate-400 text-sm mt-1">UCSC Campus Transit Planner</p>
+        </div>
+        <button
+          onClick={onToggle}
+          className="p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
+          title="Close sidebar"
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
       </header>
 
       {/* Mode Selection */}
-      <div className="px-6 pt-4">
+      <div className="px-6 pt-6 pb-2">
         <ModeTabs
           selectedMode={travelMode}
           onChange={onTravelModeChange}
@@ -142,19 +161,19 @@ export default function Sidebar({
             {/* Route Options Selector */}
             {routes.length > 1 && (
               <div>
-                <h3 className="text-sm text-slate-400 uppercase tracking-wide mb-3">
+                <h3 className="text-sm text-slate-400 uppercase tracking-wide mb-3 font-medium">
                   Route Options ({routes.length})
                 </h3>
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {routes.map((route, index) => (
                     <button
                       key={index}
                       onClick={() => onRouteSelect(index)}
                       className={`
-                        w-full text-left p-3 rounded-lg border transition-all
+                        w-full text-left p-3.5 rounded-lg border transition-all
                         ${selectedRouteIndex === index
-                          ? 'bg-ucsc-gold/20 border-ucsc-gold text-ucsc-gold'
-                          : 'bg-slate-800/50 border-slate-700 text-slate-300 hover:bg-slate-800 hover:border-slate-600'
+                          ? 'bg-ucsc-gold/20 border-ucsc-gold text-ucsc-gold shadow-md'
+                          : 'bg-slate-800/50 border-slate-700 text-slate-300 hover:bg-slate-800 hover:border-slate-600 hover:shadow-sm'
                         }
                       `}
                     >
@@ -163,12 +182,12 @@ export default function Sidebar({
                           <p className="font-semibold">
                             Option {index + 1}
                           </p>
-                          <p className="text-sm opacity-80">
+                          <p className="text-sm opacity-80 mt-0.5">
                             {formatDuration(route.durationSeconds)}
                           </p>
                         </div>
                         {selectedRouteIndex === index && (
-                          <span className="text-ucsc-gold">✓</span>
+                          <span className="text-ucsc-gold text-lg">✓</span>
                         )}
                       </div>
                     </button>
@@ -181,8 +200,8 @@ export default function Sidebar({
             {selectedRoute && (
               <>
                 {/* Duration Card */}
-                <div className="bg-ucsc-gold/10 border border-ucsc-gold/30 rounded-xl p-4">
-                  <p className="text-sm text-ucsc-gold uppercase tracking-wide mb-1">
+                <div className="bg-ucsc-gold/10 border border-ucsc-gold/30 rounded-xl p-5 shadow-lg">
+                  <p className="text-sm text-ucsc-gold uppercase tracking-wide mb-2 font-medium">
                     Total Duration
                   </p>
                   <p className="text-3xl font-bold text-ucsc-gold">
@@ -192,15 +211,15 @@ export default function Sidebar({
 
                 {/* Legs */}
                 <div>
-                  <h3 className="text-sm text-slate-400 uppercase tracking-wide mb-3">
+                  <h3 className="text-sm text-slate-400 uppercase tracking-wide mb-3 font-medium">
                     Trip Segments
                   </h3>
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     {selectedRoute.legs.map((leg, index) => (
                       <div
                         key={index}
                         className={`
-                          flex items-center gap-3 p-3 rounded-lg border
+                          flex items-center gap-3 p-3.5 rounded-lg border transition-all hover:shadow-md
                           ${modeColors[leg.mode] || modeColors.WALK}
                         `}
                       >
@@ -253,7 +272,7 @@ export default function Sidebar({
             {/* Clear Route Button */}
             <button
               onClick={onClearRoute}
-              className="w-full py-2 px-4 rounded-lg border border-slate-600 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+              className="w-full py-3 px-4 rounded-lg border border-slate-600 text-slate-400 hover:bg-slate-800 hover:text-white hover:border-slate-500 transition-all font-medium shadow-sm hover:shadow-md"
             >
               Plan New Route
             </button>
@@ -278,7 +297,7 @@ export default function Sidebar({
       </div>
 
       {/* Footer */}
-      <footer className="p-4 border-t border-slate-700 text-center">
+      <footer className="p-4 border-t border-slate-700 text-center bg-slate-900/50">
         <p className="text-xs text-slate-500">
           SlugRoute Prototype • {usedMock ? 'Mock Data' : 'OTP2 Backend'}
         </p>

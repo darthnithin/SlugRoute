@@ -77,10 +77,10 @@ export default function LocationSelect({
           bg-slate-800 border transition-all
           flex items-center justify-between gap-2
           ${isOpen 
-            ? 'border-ucsc-gold ring-1 ring-ucsc-gold/50' 
-            : 'border-slate-600 hover:border-slate-500'
+            ? 'border-ucsc-gold ring-2 ring-ucsc-gold/30 shadow-md' 
+            : 'border-slate-600 hover:border-slate-500 hover:shadow-sm'
           }
-          ${isSelectingOnMap ? 'border-ucsc-gold animate-pulse' : ''}
+          ${isSelectingOnMap ? 'border-ucsc-gold animate-pulse ring-2 ring-ucsc-gold/30' : ''}
         `}
       >
         <span className={value ? 'text-white' : 'text-slate-400'}>
@@ -98,11 +98,11 @@ export default function LocationSelect({
 
       {/* Dropdown menu */}
       {isOpen && (
-        <div className="absolute z-50 w-full mt-1 bg-slate-800 border border-slate-600 rounded-lg shadow-xl max-h-64 overflow-y-auto">
+        <div className="absolute z-50 w-full mt-1.5 bg-slate-800 border border-slate-600 rounded-lg shadow-2xl max-h-80 overflow-y-auto">
           {/* Click on map option */}
           <button
             onClick={handleMapSelect}
-            className="w-full px-3 py-2.5 text-left hover:bg-slate-700 flex items-center gap-2 text-ucsc-gold border-b border-slate-700"
+            className="w-full px-3 py-2.5 text-left hover:bg-slate-700 flex items-center gap-2 text-ucsc-gold border-b border-slate-700 transition-colors"
           >
             <span>📍</span>
             <span>Click on map to select</span>
@@ -126,9 +126,9 @@ export default function LocationSelect({
                     key={location.id}
                     onClick={() => handleSelect(location)}
                     className={`
-                      w-full px-3 py-2 text-left hover:bg-slate-700 flex items-center gap-2
+                      w-full px-3 py-2.5 text-left hover:bg-slate-700 flex items-center gap-2 transition-colors
                       ${value && 'id' in value && value.id === location.id 
-                        ? 'bg-slate-700 text-ucsc-gold' 
+                        ? 'bg-slate-700 text-ucsc-gold font-medium' 
                         : 'text-white'
                       }
                     `}
