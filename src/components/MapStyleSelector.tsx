@@ -19,11 +19,12 @@ export const mapStyles: MapStyle[] = [
 interface MapStyleSelectorProps {
   currentStyle: string;
   onStyleChange: (style: MapStyle) => void;
+  sidebarOpen: boolean;
 }
 
-export default function MapStyleSelector({ currentStyle, onStyleChange }: MapStyleSelectorProps) {
+export default function MapStyleSelector({ currentStyle, onStyleChange, sidebarOpen }: MapStyleSelectorProps) {
   return (
-    <div className="absolute top-4 right-16 z-10 flex gap-1 bg-white/90 backdrop-blur-sm rounded-lg p-1 shadow-lg">
+    <div className={`absolute top-4 z-20 flex gap-1 bg-white/90 backdrop-blur-sm rounded-lg p-1 shadow-lg transition-all duration-300 ${sidebarOpen ? 'right-4' : 'right-4'}`}>
       {mapStyles.map((style) => (
         <button
           key={style.id}

@@ -32,6 +32,7 @@ export default function Home() {
   const [usedMock, setUsedMock] = useState(false);
   const [selectionMode, setSelectionMode] = useState<SelectionMode>('none');
   const [travelMode, setTravelMode] = useState<TravelMode>('WALK');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const handlePlanRoute = async () => {
     if (!origin || !destination) return;
@@ -133,7 +134,7 @@ export default function Home() {
   }, []);
 
   return (
-    <main className="flex h-screen w-screen overflow-hidden">
+    <main className="flex h-screen w-screen overflow-hidden relative">
       {/* Sidebar */}
       <Sidebar 
         origin={origin} 
@@ -152,10 +153,12 @@ export default function Home() {
         onStartSelectDestination={handleStartSelectDestination}
         travelMode={travelMode}
         onTravelModeChange={handleTravelModeChange}
+        isOpen={sidebarOpen}
+        onToggle={() => setSidebarOpen(!sidebarOpen)}
       />
 
       {/* Map */}
-      <div className="flex-1 h-full">
+      <div className="flex-1 h-full relative">
         <Map
           origin={origin}
           destination={destination}
@@ -167,6 +170,8 @@ export default function Home() {
           isLoading={isLoading}
           selectionMode={selectionMode}
           onSelectionComplete={handleSelectionComplete}
+          sidebarOpen={sidebarOpen}
+          onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
         />
       </div>
     </main>
