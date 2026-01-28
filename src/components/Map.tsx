@@ -8,6 +8,11 @@ import MapStyleSelector, { mapStyles, MapStyle } from './MapStyleSelector';
 
 type SelectionMode = 'none' | 'origin' | 'destination';
 
+type WebKitGestureEvent = Event & {
+  scale: number;
+  rotation: number;
+};
+
 interface MapProps {
   origin: Location | null;
   destination: Location | null;
@@ -57,6 +62,7 @@ export default function Map({
   const map = useRef<mapboxgl.Map | null>(null);
   const originMarker = useRef<mapboxgl.Marker | null>(null);
   const destinationMarker = useRef<mapboxgl.Marker | null>(null);
+  const isTrackpadRef = useRef<boolean | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [currentStyle, setCurrentStyle] = useState<MapStyle>(mapStyles[0]);
   const currentStyleRef = useRef<MapStyle>(mapStyles[0]);
@@ -194,6 +200,97 @@ export default function Map({
       map.current?.off('click', handleMapClick);
     };
   }, [mapLoaded, handleMapClick, selectionMode]);
+
+  // Add trackpad gesture support (Safari: gesture events + wheel pan)
+  useEffect(() => {
+    if (!map.current || !mapLoaded) return;
+
+    //const supportsWebKitGestures = typeof window !== 'undefined' && 'ongesturestart' in window;
+    const supportsWebKitGestures = 'GestureEvent' in window || 'ongesturestart' in window;
+    const canvas = map.current.getCanvas();
+    let isGesturing = false;
+    let initialZoom = map.current.getZoom();
+    let initialBearing = map.current.getBearing();
+
+    map.current.scrollZoom.enable();
+
+    const handleGestureStart = (event: Event) => {
+      const gestureEvent = event as WebKitGestureEvent;
+      event.preventDefault();
+      isGesturing = true;
+      initialZoom = map.current?.getZoom() ?? initialZoom;
+      initialBearing = map.current?.getBearing() ?? initialBearing;
+      if (gestureEvent.scale === 0) {
+        // Safari can start with scale=0; avoid NaN.
+        return;
+      }
+    };
+
+    const handleGestureChange = (event: Event) => {
+      if (!map.current || !isGesturing) return;
+      const gestureEvent = event as WebKitGestureEvent;
+      event.preventDefault();
+
+      const nextZoom = initialZoom + Math.log2(Math.max(gestureEvent.scale, 0.0001));
+      map.current.setZoom(nextZoom);
+      map.current.setBearing(initialBearing - gestureEvent.rotation);
+    };
+
+    const handleGestureEnd = (event: Event) => {
+      event.preventDefault();
+      isGesturing = false;
+    };
+
+    const handleWheelPan = (event: WheelEvent) => {
+      if (!map.current) return;
+      if (isTrackpadRef.current === null) {
+        const hasDeltaX = Math.abs(event.deltaX) > 0;
+        const hasFractionalDelta = Math.abs(event.deltaY % 1) > 0;
+        const smallDelta = Math.abs(event.deltaY) < 50;
+        isTrackpadRef.current = event.deltaMode === 0 && (hasDeltaX || (hasFractionalDelta && smallDelta));
+        if (isTrackpadRef.current) {
+          map.current.scrollZoom.disable();
+        }
+      }
+      if (!isTrackpadRef.current) {
+        map.current.scrollZoom.enable();
+        return;
+      }
+      if (event.ctrlKey) {
+        event.preventDefault();
+        const zoomDelta = -event.deltaY * 0.01;
+        map.current.setZoom(map.current.getZoom() + zoomDelta);
+        return;
+      }
+      event.preventDefault();
+      map.current.panBy([event.deltaX, event.deltaY], { animate: false });
+    };
+
+    const gestureTargets: EventTarget[] = [canvas];
+    if (typeof window !== 'undefined') {
+      gestureTargets.push(window);
+    }
+
+    if (supportsWebKitGestures) {
+      gestureTargets.forEach((target) => {
+        target.addEventListener('gesturestart', handleGestureStart, { passive: false });
+        target.addEventListener('gesturechange', handleGestureChange, { passive: false });
+        target.addEventListener('gestureend', handleGestureEnd, { passive: false });
+      });
+    }
+    canvas.addEventListener('wheel', handleWheelPan, { passive: false });
+
+    return () => {
+      if (supportsWebKitGestures) {
+        gestureTargets.forEach((target) => {
+          target.removeEventListener('gesturestart', handleGestureStart);
+          target.removeEventListener('gesturechange', handleGestureChange);
+          target.removeEventListener('gestureend', handleGestureEnd);
+        });
+      }
+      canvas.removeEventListener('wheel', handleWheelPan);
+    };
+  }, [mapLoaded]);
 
   // Update origin marker
   useEffect(() => {
