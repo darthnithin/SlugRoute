@@ -58,13 +58,13 @@ export default function LocationSelect({
     : 'Select location...';
 
   const markerDot = markerColor === 'green' 
-    ? 'bg-green-500 ring-green-500/30' 
-    : 'bg-red-500 ring-red-500/30';
+    ? 'bg-emerald-500 ring-emerald-500/30' 
+    : 'bg-rose-500 ring-rose-500/30';
 
   return (
     <div className="relative" ref={dropdownRef}>
       {/* Label */}
-      <p className="text-xs text-slate-400 uppercase tracking-wide mb-1.5 flex items-center gap-2">
+      <p className="text-xs text-slate-500 uppercase tracking-wide mb-1.5 flex items-center gap-2">
         <span className={`w-2.5 h-2.5 rounded-full ${markerDot} ring-2`} />
         {label}
       </p>
@@ -74,16 +74,16 @@ export default function LocationSelect({
         onClick={() => setIsOpen(!isOpen)}
         className={`
           w-full px-3 py-2.5 rounded-lg text-left
-          bg-slate-800 border transition-all
+          bg-white border transition-all
           flex items-center justify-between gap-2
           ${isOpen 
             ? 'border-ucsc-gold ring-2 ring-ucsc-gold/30 shadow-md' 
-            : 'border-slate-600 hover:border-slate-500 hover:shadow-sm'
+            : 'border-slate-200 hover:border-slate-300 hover:shadow-sm'
           }
           ${isSelectingOnMap ? 'border-ucsc-gold animate-pulse ring-2 ring-ucsc-gold/30' : ''}
         `}
       >
-        <span className={value ? 'text-white' : 'text-slate-400'}>
+        <span className={value ? 'text-slate-800' : 'text-slate-400'}>
           {isSelectingOnMap ? '📍 Click on map...' : displayName}
         </span>
         <svg
@@ -98,11 +98,11 @@ export default function LocationSelect({
 
       {/* Dropdown menu */}
       {isOpen && (
-        <div className="absolute z-50 w-full mt-1.5 bg-slate-800 border border-slate-600 rounded-lg shadow-2xl max-h-80 overflow-y-auto">
+        <div className="absolute z-50 w-full mt-1.5 bg-white border border-slate-200 rounded-lg shadow-2xl max-h-80 overflow-y-auto">
           {/* Click on map option */}
           <button
             onClick={handleMapSelect}
-            className="w-full px-3 py-2.5 text-left hover:bg-slate-700 flex items-center gap-2 text-ucsc-gold border-b border-slate-700 transition-colors"
+            className="w-full px-3 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2 text-ucsc-gold border-b border-slate-200 transition-colors"
           >
             <span>📍</span>
             <span>Click on map to select</span>
@@ -116,7 +116,7 @@ export default function LocationSelect({
             return (
               <div key={category}>
                 {/* Category header */}
-                <div className="px-3 py-1.5 text-xs uppercase tracking-wide text-slate-500 bg-slate-850 sticky top-0">
+                <div className="px-3 py-1.5 text-xs uppercase tracking-wide text-slate-500 bg-slate-100 sticky top-0">
                   {categoryLabels[category]}
                 </div>
 
@@ -126,10 +126,10 @@ export default function LocationSelect({
                     key={location.id}
                     onClick={() => handleSelect(location)}
                     className={`
-                      w-full px-3 py-2.5 text-left hover:bg-slate-700 flex items-center gap-2 transition-colors
+                      w-full px-3 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2 transition-colors
                       ${value && 'id' in value && value.id === location.id 
-                        ? 'bg-slate-700 text-ucsc-gold font-medium' 
-                        : 'text-white'
+                        ? 'bg-slate-100 text-ucsc-gold font-medium' 
+                        : 'text-slate-700'
                       }
                     `}
                   >
